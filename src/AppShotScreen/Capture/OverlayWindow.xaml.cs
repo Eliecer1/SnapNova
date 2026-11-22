@@ -218,7 +218,8 @@ public partial class OverlayWindow : Window
         }
         else if (_adjusting)
         {
-            Cursor = CursorFor(HitTest(p));
+            var cursor = CursorFor(HitTest(p));
+            if (Cursor != cursor) Cursor = cursor; // solo si cambia: no redibuja nada más
         }
         else
         {
@@ -423,7 +424,6 @@ public partial class OverlayWindow : Window
             var dot = new Ellipse
             {
                 Width = size, Height = size, Fill = Brushes.White, Stroke = AccentBrush, StrokeThickness = corner ? 3 : 2.5,
-                Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 6, ShadowDepth = 1, Opacity = 0.45 },
             };
             Handles.Children.Add(dot);
             _handles.Add((dot, edge));
@@ -463,16 +463,23 @@ public partial class OverlayWindow : Window
     /// <summary>La barra va debajo de la región; si no cabe, encima; y si tampoco, dentro.</summary>
     private void LayoutAdjustBar()
     {
+        // DesiredSize incluye el margen (que es justo lo que colocamos): se descuenta para que la
+        // posición no dependa de la anterior. Si no, la barra saltaba entre dos sitios a cada movimiento.
         AdjustBar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        var size = AdjustBar.DesiredSize;
+        var m = AdjustBar.Margin;
+        var size = new Size(AdjustBar.DesiredSize.Width - m.Left - m.Right, AdjustBar.DesiredSize.Height - m.Top - m.Bottom);
         var r = _selection;
         const double gap = 12;
         double x = Math.Clamp(r.Right - size.Width, 4, Math.Max(4, Root.ActualWidth - size.Width - 4));
         double y = r.Bottom + gap;
         if (y + size.Height > Root.ActualHeight - 4) y = r.Top - gap - size.Height;
         if (y < 4) y = Math.Max(4, r.Bottom - size.Height - gap);
-        AdjustBar.Margin = new Thickness(x, y, 0, 0);
+        var margin = new Thickness(Math.Round(x), Math.Round(y), 0, 0);
+        if (AdjustBar.Margin != margin) AdjustBar.Margin = margin;
     }
+
+    // Último estado dibujado: si nada cambió, no se toca el árbol visual (evita parpadeos).
+    private (Rect Shown, bool Adjusting, Op Op, string Label, double W, double H)? _drawn;
 
     private void UpdateVisuals()
     {
@@ -494,6 +501,8 @@ public partial class OverlayWindow : Window
         }
         else
         {
+            if (_drawn is { Shown.IsEmpty: true }) return;
+            _drawn = (Rect.Empty, false, Op.None, "", Root.ActualWidth, Root.ActualHeight);
             Dim.Data = full;
             SelectionBorder.Visibility = Visibility.Collapsed;
             SizeLabel.Visibility = Visibility.Collapsed;
@@ -501,6 +510,10 @@ public partial class OverlayWindow : Window
             CrossH.Visibility = CrossV.Visibility = Visibility.Visible;
             return;
         }
+
+        var state = (shown, _adjusting, _op, label, Root.ActualWidth, Root.ActualHeight);
+        if (_drawn == state) return;
+        _drawn = state;
 
         Dim.Data = new CombinedGeometry(GeometryCombineMode.Exclude, full, new RectangleGeometry(shown));
         SelectionBorder.Visibility = Visibility.Visible;

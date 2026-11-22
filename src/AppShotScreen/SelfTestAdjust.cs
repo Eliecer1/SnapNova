@@ -62,6 +62,19 @@ internal static class SelfTestAdjust
         await Task.Delay(150);
         SelfTestFeatures.Snap(root, Path.Combine(outDir, "ui_ajustar_region.png"));
 
+        // Sin arrastrar, mover el ratón no debe mover la barra ni los tiradores (antes la barra saltaba: parpadeo).
+        var bar = (FrameworkElement)overlay.FindName("AdjustBar");
+        var barAt = bar.Margin;
+        var handle = ((Canvas)overlay.FindName("Handles")).Children.OfType<System.Windows.Shapes.Ellipse>().First();
+        double hx = Canvas.GetLeft(handle);
+        bool steady = true;
+        foreach (var q in new[] { new Point(600, 500), new Point(610, 505), new Point(300, 250), new Point(620, 510) })
+        {
+            overlay.PointerMove(q);
+            overlay.UpdateLayout();
+            steady &= bar.Margin == barAt && Canvas.GetLeft(handle) == hx && bar.Visibility == Visibility.Visible;
+        }
+
         overlay.Confirm();
         await Task.Delay(100);
         var result = overlay.Result;
@@ -74,10 +87,10 @@ internal static class SelfTestAdjust
                     && Math.Abs(moved.X - W(170)) <= 1 && Math.Abs(moved.Y - H(120)) <= 1 && moved.Width == leftMoved.Width;
         bool captured = result != null && result.PixelWidth == moved.Width && result.PixelHeight == moved.Height && !overlay.IsVisible;
 
-        if (adjusting && handlesShown && sizesOk && captured)
-            ok($"ajustar región: tiradores visibles, se agranda, se mueve un lado y la región entera; captura {result!.PixelWidth}×{result.PixelHeight}");
+        if (adjusting && handlesShown && sizesOk && captured && steady)
+            ok($"ajustar región: tiradores visibles y quietos al mover el ratón, se agranda, se mueve un lado y la región entera; captura {result!.PixelWidth}×{result.PixelHeight}");
         else
-            fail($"ajustar región: ajustando={adjusting} tiradores={handlesShown} primera={Fmt(first)} agrandada={Fmt(resized)} lado={Fmt(leftMoved)} movida={Fmt(moved)} captura={result?.PixelWidth}×{result?.PixelHeight}");
+            fail($"ajustar región: quietos={steady} ajustando={adjusting} tiradores={handlesShown} primera={Fmt(first)} agrandada={Fmt(resized)} lado={Fmt(leftMoved)} movida={Fmt(moved)} captura={result?.PixelWidth}×{result?.PixelHeight}");
     }
 
     private static string Fmt(Int32Rect r) => $"{r.X},{r.Y} {r.Width}×{r.Height}";
