@@ -34,6 +34,14 @@ public sealed class Settings
 
     public bool ShowHomeOnStart { get; set; } = true;
 
+    // Grabación de video (MP4)
+    public string VideoFolder { get; set; } =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "SnapNova");
+    public bool VideoSystemAudio { get; set; } = true;
+    public bool VideoMicrophone { get; set; } = false;
+    public bool VideoCamera { get; set; } = false;
+    public bool VideoCursorEffects { get; set; } = true;
+
     // Estilo de herramientas del editor
     public string ToolColor { get; set; } = "#FFE53935";
     public double ToolThickness { get; set; } = 4;

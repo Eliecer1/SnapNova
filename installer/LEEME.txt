@@ -1,4 +1,4 @@
-SnapNova 1.0 - Instalación
+SnapNova 1.5 - Instalación
 ================================
 
 1. Descomprime TODO el .zip en una carpeta (por ejemplo, en Descargas).
@@ -16,6 +16,7 @@ Atajos:
   Ctrl+Shift+D              Captura con desplazamiento
   Ctrl+Alt+T                Copiar el texto de una zona (OCR)
   Ctrl+Alt+P                Capturar y fijar en pantalla
+  Ctrl+Alt+R                Grabar video (MP4) con sonido: zona, ventana o pantalla completa
   Ctrl+Alt+G                Grabar una zona como GIF animado
   (se pueden cambiar en la ventana de inicio > Atajos de teclado)
 

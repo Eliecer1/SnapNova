@@ -46,7 +46,7 @@ public static class Brand
 /// <summary>Atajos de teclado configurables. Se guardan como texto, por ejemplo "Ctrl+Alt+G".</summary>
 public static class Hotkeys
 {
-    public const string Region = "region", Region2 = "region2", Full = "full", Scroll = "scroll", Text = "text", Pin = "pin", Gif = "gif";
+    public const string Region = "region", Region2 = "region2", Full = "full", Scroll = "scroll", Text = "text", Pin = "pin", Gif = "gif", Video = "video";
 
     public static readonly (string Id, string Label)[] Actions =
     {
@@ -54,6 +54,7 @@ public static class Hotkeys
         (Region2, "Región o ventana (alternativo)"),
         (Full, "Pantalla completa"),
         (Scroll, "Captura con desplazamiento"),
+        (Video, "Grabar video (MP4)"),
         (Gif, "Grabar GIF"),
         (Text, "Copiar texto"),
         (Pin, "Capturar y fijar"),
@@ -62,7 +63,7 @@ public static class Hotkeys
     public static readonly Dictionary<string, string> Defaults = new()
     {
         [Region] = "PrintScreen", [Region2] = "Ctrl+Shift+S", [Full] = "Ctrl+Shift+F", [Scroll] = "Ctrl+Shift+D",
-        [Gif] = "Ctrl+Alt+G", [Text] = "Ctrl+Alt+T", [Pin] = "Ctrl+Alt+P",
+        [Video] = "Ctrl+Alt+R", [Gif] = "Ctrl+Alt+G", [Text] = "Ctrl+Alt+T", [Pin] = "Ctrl+Alt+P",
     };
 
     /// <summary>Atajo configurado para una acción ("" = desactivado).</summary>

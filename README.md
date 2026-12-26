@@ -13,6 +13,7 @@ Instalador para Windows 10/11: [`descargas/SnapNova-1.0-instalador.zip`](descarg
 2. Captura:
    - **Impr Pant** o **Ctrl+Shift+S**: seleccionar región (arrastra, ajusta con los tiradores y confirma con Enter; Enter sin región = todo; Esc = cancelar)
    - **Ctrl+Shift+F**: pantalla completa del monitor actual
+   - **Ctrl+Alt+R**: grabar video MP4 con sonido (zona, ventana o pantalla completa)
    - **Ctrl+Shift+D**: captura con desplazamiento (como Snagit). Selecciona la zona; aparece un marco rojo y un panel flotante. Desplaza tú con la rueda del ratón (puedes subir y bajar) y pulsa **Detener y guardar** (o Esc). **Auto** desplaza solo hasta el final; **Cancelar** descarta.
    - Clic en el icono de la bandeja: región. Clic derecho: menú (retardo 3 s, abrir imagen, carpeta, salir)
 3. La captura se copia sola al portapapeles y se abre el editor.
@@ -87,6 +88,19 @@ Pruebas rápidas (sin las de desplazamiento): `SnapNova.exe --selftest salida --
 - **Ajustar la región antes de capturar**: al soltar el ratón (o al hacer clic en una ventana) la región queda marcada con tiradores en las esquinas y los lados. Arrastra un tirador para agrandarla o achicarla, arrastra por dentro para moverla, o usa las flechas (Mayús = 10 px; Ctrl + flechas cambia el tamaño). Confirma con **Capturar**, **Enter** o doble clic dentro; **Rehacer** o clic derecho para elegir otra; **Esc** cancela.
 - **Copiar con anotaciones desde el menú contextual**: clic derecho en una miniatura de la bandeja del editor o en una captura de la Biblioteca → *Copiar con anotaciones* (tal como se ve, sin abrirla) o *Copiar original*. El botón Copiar de la Biblioteca también copia con las anotaciones, y sus miniaturas muestran las ediciones guardadas.
 
+## Novedades 1.5
+
+- **Grabar video (MP4)** con **Ctrl+Alt+R**, desde la tarjeta *Grabar video* de la ventana de inicio o desde el menú del icono de la bandeja.
+  1. Arrastra una zona, haz clic en una ventana o pulsa **Enter** para la pantalla completa (con varios monitores, el del puntero).
+  2. Aparece la barra flotante. Ahí activas o apagas **Sonido del PC**, **Micrófono**, **Cámara** y **Puntero y clics**. Las opciones se recuerdan para la próxima vez.
+  3. **Grabar** (o el mismo atajo) hace una cuenta regresiva de 3 s y empieza. Durante la grabación: **Pausa / Seguir**, **Detener** (o el atajo otra vez) y **✕** para descartar. El sonido del PC y el micrófono se pueden silenciar a mitad de la grabación.
+  4. Al terminar se abre el video para **reproducirlo y recortar el inicio y el final**. Arrastra los extremos azules de la línea de tiempo, o usa **I** y **O** en la posición actual, y pulsa *Recortar y guardar*. También puedes **copiar el archivo** (para pegarlo en WhatsApp o en un correo), abrir su carpeta o eliminarlo.
+- **Puntero y clics**: un círculo amarillo sigue al puntero y cada clic deja una onda (roja para el izquierdo, azul para el derecho).
+- **Cámara en un círculo**: tu cámara flota en un círculo dentro de la zona, como en Loom. Arrástralo para moverlo y usa la rueda del ratón para cambiar su tamaño. Sale en el video porque está en la pantalla.
+- La barra, la cuenta regresiva y el marco rojo no salen en el video.
+- Los videos se guardan en Videos\SnapNova (H.264 + AAC, hasta 4K a 30 fps) y aparecen en la **Biblioteca** junto a las capturas, con la etiqueta VIDEO. Doble clic los abre; clic derecho para copiar, ver en la carpeta o eliminar.
+- Usa el codificador de video de Windows (por hardware si la tarjeta lo tiene): no hace falta instalar nada más.
+
 ## Desarrollo
 
 ```bash
@@ -114,5 +128,5 @@ dotnet publish src/AppShotScreen -c Release -r win-x64 --self-contained false -p
 ### Siguientes pasos
 
 Captura de ventana con resaltado al pasar el ratón, desplazamiento horizontal,
-presets guardados (modo + selección + atajo + efectos + destino), grabación de vídeo/GIF,
+presets guardados (modo + selección + atajo + efectos + destino), edición de video (cortes en medio, texto),
 más efectos (bordes rasgados, perspectiva, lupa) y temas de estilos por herramienta.

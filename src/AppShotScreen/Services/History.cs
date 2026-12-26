@@ -14,6 +14,9 @@ public static class History
 
     public static event Action? Changed;
 
+    /// <summary>Avisa a la Biblioteca y a la ventana de inicio de que algo cambió (por ejemplo, un video nuevo).</summary>
+    public static void NotifyChanged() => Changed?.Invoke();
+
     /// <summary>
     /// Guarda la captura en segundo plano (la imagen debe estar congelada).
     /// Devuelve la ruta donde quedará, para relacionarla con su miniatura en el editor.

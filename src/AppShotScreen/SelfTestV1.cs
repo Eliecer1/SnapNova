@@ -174,7 +174,7 @@ internal static class SelfTestV1
             Exporter.Save(Solid(260, 260, 40, 80, 220), Path.Combine(History.Folder, "20260101_100002_000.png"));
 
             BitmapSource? opened = null;
-            var lib = new LibraryWindow(new Settings { Persist = false, SaveFolder = outDir }, _ => { }, img => opened = img);
+            var lib = new LibraryWindow(new Settings { Persist = false, SaveFolder = outDir, VideoFolder = Path.Combine(outDir, "biblioteca_sin_videos") }, _ => { }, img => opened = img);
             lib.Show();
             await lib.ReloadAsync();
             if (lib.TileCount != 3) { fail($"biblioteca: muestra {lib.TileCount} capturas, esperado 3"); lib.Close(); return; }

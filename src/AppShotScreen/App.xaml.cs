@@ -72,6 +72,51 @@ public partial class App : Application
             return;
         }
 
+        int vtIdx = Array.IndexOf(e.Args, "--videotest");
+        if (vtIdx >= 0)
+        {
+            // Diagnóstico: --videotest x y w h segundos salida.mp4 [mic]  (graba esa zona con el sonido del PC)
+            var a = e.Args.Skip(vtIdx + 1).ToArray();
+            var region = new PixelRect(int.Parse(a[0]), int.Parse(a[1]), int.Parse(a[2]), int.Parse(a[3]));
+            Dispatcher.InvokeAsync(async () =>
+            {
+                int code = 0;
+                try
+                {
+                    using var rec = new Video.VideoRecorder(region, new Video.VideoOptions { SystemAudio = true, Microphone = a.Contains("mic") });
+                    var run = rec.RunAsync(Path.GetFullPath(a[5]));
+                    if (a.Contains("clic"))
+                    {
+                        await Task.Delay(800);
+                        rec.AddClick(region.X + region.Width / 2, region.Y + region.Height / 2);
+                    }
+                    await Task.Delay(TimeSpan.FromSeconds(double.Parse(a[4], System.Globalization.CultureInfo.InvariantCulture)));
+                    rec.Stop();
+                    await run;
+                    File.WriteAllText(a[5] + ".txt", $"fotogramas={rec.FramesWritten} tamaño={rec.Width}x{rec.Height} avisos={string.Join(" | ", rec.Warnings)}");
+                }
+                catch (Exception ex) { File.WriteAllText(a[5] + ".txt", ex.ToString()); code = 1; }
+                Shutdown(code);
+            });
+            return;
+        }
+
+        if (e.Args.Contains("--cameratest"))
+        {
+            // Diagnóstico: abre el círculo de la cámara 4 s y escribe el resultado en camara.txt (junto al exe).
+            Dispatcher.InvokeAsync(async () =>
+            {
+                var bubble = new Video.CameraBubbleWindow(new PixelRect(100, 100, 1280, 720));
+                bubble.Show();
+                bool started = await bubble.StartAsync();
+                await Task.Delay(4000);
+                File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "camara.txt"), started ? "ok" : "error: " + bubble.Error);
+                bubble.Close();
+                Shutdown(started ? 0 : 1);
+            });
+            return;
+        }
+
         _singleInstance = new Mutex(true, "SnapNova_single_instance", out bool isFirst);
         var showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "SnapNova_show_home");
         if (!isFirst)
@@ -125,6 +170,7 @@ public partial class App : Application
                     case HomeWindow.ModeText: _ = CaptureTextAsync(); break;
                     case HomeWindow.ModePin: _ = CapturePinAsync(); break;
                     case HomeWindow.ModeGif: _ = CaptureGifAsync(); break;
+                    case HomeWindow.ModeVideo: OnVideoHotkey(); break;
                     case HomeWindow.ModeDelay: _ = CaptureRegionAsync(TimeSpan.FromSeconds(3)); break;
                     case HomeWindow.ModeOpen: PickAndOpenImage(); break;
                     case HomeWindow.ModeLibrary: ShowLibrary(); break;
@@ -230,6 +276,7 @@ public partial class App : Application
             [Hotkeys.Text] = () => _ = CaptureTextAsync(),
             [Hotkeys.Pin] = () => _ = CapturePinAsync(),
             [Hotkeys.Gif] = () => _ = CaptureGifAsync(),
+            [Hotkeys.Video] = OnVideoHotkey,
         };
         var ok = new List<string>();
         _hotkeyFailures = new List<string>();
@@ -272,7 +319,7 @@ public partial class App : Application
     {
         if (_library == null)
         {
-            _library = new LibraryWindow(_settings, OpenImageFile, OpenEditor);
+            _library = new LibraryWindow(_settings, OpenImageFile, OpenEditor, OpenVideo);
             _library.Closed += (_, _) => _library = null;
         }
         _library.Show();
@@ -290,6 +337,7 @@ public partial class App : Application
         menu.Items.Add("Captura con desplazamiento", null, (_, _) => _ = CaptureScrollingAsync());
         menu.Items.Add("Copiar texto de la pantalla", null, (_, _) => _ = CaptureTextAsync());
         menu.Items.Add("Capturar y fijar en pantalla", null, (_, _) => _ = CapturePinAsync());
+        menu.Items.Add("Grabar video (MP4)", null, (_, _) => OnVideoHotkey());
         menu.Items.Add("Grabar GIF animado", null, (_, _) => _ = CaptureGifAsync());
         menu.Items.Add("Capturar región en 3 s", null, (_, _) => _ = CaptureRegionAsync(TimeSpan.FromSeconds(3)));
         menu.Items.Add(new Forms.ToolStripSeparator());

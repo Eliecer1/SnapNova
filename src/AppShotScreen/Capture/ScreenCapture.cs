@@ -29,7 +29,7 @@ public static class ScreenCapture
     }
 
     /// <summary>Dibuja el puntero del ratón sobre la captura (CopyFromScreen no lo incluye).</summary>
-    private static void DrawCursor(Drawing.Graphics g, PixelRect r)
+    internal static void DrawCursor(Drawing.Graphics g, PixelRect r)
     {
         var ci = new CURSORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<CURSORINFO>() };
         if (!GetCursorInfo(ref ci) || ci.flags != CURSOR_SHOWING || ci.hCursor == IntPtr.Zero) return;

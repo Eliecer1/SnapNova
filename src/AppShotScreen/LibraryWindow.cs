@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using AppShotScreen.Editor;
 using AppShotScreen.Services;
+using AppShotScreen.Video;
 
 namespace AppShotScreen;
 
@@ -19,6 +20,7 @@ public sealed class LibraryWindow : Window
     private readonly Settings _settings;
     private readonly Action<string> _openFile;
     private readonly Action<BitmapSource> _openImage;
+    private readonly Action<string> _openVideo;
     private readonly WrapPanel _grid = new() { Margin = new Thickness(14, 8, 14, 14) };
     private readonly List<string> _selected = new(); // en el orden en que se marcaron
     private readonly Dictionary<string, Border> _tiles = new();
@@ -28,11 +30,12 @@ public sealed class LibraryWindow : Window
 
     private static Brush Res(string key) => (Brush)Application.Current.FindResource(key);
 
-    public LibraryWindow(Settings settings, Action<string> openFile, Action<BitmapSource> openImage)
+    public LibraryWindow(Settings settings, Action<string> openFile, Action<BitmapSource> openImage, Action<string>? openVideo = null)
     {
         _settings = settings;
         _openFile = openFile;
         _openImage = openImage;
+        _openVideo = openVideo ?? (_ => { });
         Title = $"{Brand.Name} - Biblioteca";
         Icon = App.AppIconImage;
         Width = 1040;
@@ -101,7 +104,10 @@ public sealed class LibraryWindow : Window
     internal async Task ReloadAsync()
     {
         int version = ++_loadVersion;
-        var files = History.Recent(int.MaxValue);
+        // Capturas y videos juntos, del más reciente al más antiguo.
+        var files = History.Recent(int.MaxValue).Concat(VideoLibrary.Recent(_settings))
+            .OrderByDescending(f => { try { return File.GetLastWriteTime(f); } catch { return DateTime.MinValue; } })
+            .ToList();
         _grid.Children.Clear();
         _tiles.Clear();
         _selected.RemoveAll(f => !files.Contains(f));
@@ -109,7 +115,7 @@ public sealed class LibraryWindow : Window
 
         foreach (var file in files)
         {
-            BitmapSource? thumb = await Task.Run(() =>
+            BitmapSource? thumb = VideoLibrary.IsVideo(file) ? await VideoLibrary.LoadThumbAsync(file) ?? Placeholder() : await Task.Run(() =>
             {
                 try
                 {
@@ -148,6 +154,23 @@ public sealed class LibraryWindow : Window
         };
         var layers = new Grid();
         layers.Children.Add(picture);
+        bool video = VideoLibrary.IsVideo(file);
+        if (video)
+        {
+            // Botón de reproducir en el centro y etiqueta VIDEO, para distinguirlos de las capturas.
+            layers.Children.Add(new Border
+            {
+                Width = 46, Height = 46, CornerRadius = new CornerRadius(23), Background = new SolidColorBrush(Color.FromArgb(0xB0, 0, 0, 0)),
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                Child = new System.Windows.Shapes.Path { Data = Geometry.Parse("M0,0 L14,8 L0,16 Z"), Fill = Brushes.White, Margin = new Thickness(4, 0, 0, 0), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            });
+            layers.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(5), Background = new SolidColorBrush(Color.FromRgb(0xE5, 0x39, 0x35)), Padding = new Thickness(6, 1, 6, 2),
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(7, 7, 0, 0),
+                Child = new TextBlock { Text = "VIDEO", Foreground = Brushes.White, FontSize = 10.5, FontWeight = FontWeights.Bold },
+            });
+        }
         layers.Children.Add(badge);
         var stack = new StackPanel();
         stack.Children.Add(layers);
@@ -162,11 +185,49 @@ public sealed class LibraryWindow : Window
         };
         tile.MouseLeftButtonDown += (_, e) =>
         {
-            if (e.ClickCount == 2) { _openFile(file); return; }
+            if (e.ClickCount == 2) { Open(file); return; }
             Toggle(file);
         };
-        tile.ContextMenu = TileMenu(file);
+        tile.ContextMenu = video ? VideoMenu(file) : TileMenu(file);
         return tile;
+    }
+
+    private void Open(string file)
+    {
+        if (VideoLibrary.IsVideo(file)) _openVideo(file);
+        else _openFile(file);
+    }
+
+    /// <summary>Miniatura gris para un video sin vista previa (por ejemplo, aún escribiéndose).</summary>
+    private static BitmapSource Placeholder()
+    {
+        var bmp = BitmapSource.Create(16, 10, 96, 96, PixelFormats.Bgr32, null, Enumerable.Repeat((byte)0x30, 16 * 10 * 4).ToArray(), 16 * 4);
+        bmp.Freeze();
+        return bmp;
+    }
+
+    /// <summary>Clic derecho en un video: reproducir y recortar, copiar el archivo, verlo en su carpeta o eliminarlo.</summary>
+    private ContextMenu VideoMenu(string file)
+    {
+        var menu = new ContextMenu();
+        void Item(string header, Action action, string? tip = null)
+        {
+            var mi = new MenuItem { Header = header, ToolTip = tip };
+            mi.Click += (_, _) => action();
+            menu.Items.Add(mi);
+        }
+        Item("Reproducir y recortar", () => _openVideo(file));
+        Item("Copiar archivo", () => { if (VideoWindow.CopyToClipboard(file)) ToastWindow.Show("Video copiado", "Pégalo en WhatsApp, un correo o una carpeta con Ctrl+V."); },
+            "Para pegarlo en WhatsApp, un correo o una carpeta");
+        Item("Mostrar en la carpeta", () => Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{file}\"") { UseShellExecute = true }));
+        menu.Items.Add(new Separator());
+        Item("Eliminar", () =>
+        {
+            _selected.Clear();
+            _selected.Add(file);
+            DeleteSelected();
+        });
+        return menu;
     }
 
     /// <summary>Clic derecho en una captura: copiarla con sus anotaciones, abrirla o eliminarla.</summary>
@@ -231,27 +292,33 @@ public sealed class LibraryWindow : Window
     private void UpdateBar(int total)
     {
         int n = _selected.Count;
-        _info.Text = n == 0 ? $"   {total} capturas  ·  clic para marcar, doble clic para abrir" : $"   {n} marcada{(n == 1 ? "" : "s")} de {total}";
+        _info.Text = n == 0 ? $"   {total} elementos  ·  clic para marcar, doble clic para abrir" : $"   {n} marcado{(n == 1 ? "" : "s")} de {total}";
         _open.IsEnabled = _copy.IsEnabled = n == 1;
-        _combineV.IsEnabled = _combineH.IsEnabled = n >= 2;
+        // Combinar une imágenes: no aplica a los videos.
+        _combineV.IsEnabled = _combineH.IsEnabled = n >= 2 && !_selected.Any(VideoLibrary.IsVideo);
         _delete.IsEnabled = n >= 1;
     }
 
     private void OpenSelected()
     {
-        if (_selected.Count == 1) _openFile(_selected[0]);
+        if (_selected.Count == 1) Open(_selected[0]);
     }
 
     private void CopySelected()
     {
         if (_selected.Count != 1) return;
+        if (VideoLibrary.IsVideo(_selected[0]))
+        {
+            if (VideoWindow.CopyToClipboard(_selected[0])) ToastWindow.Show("Video copiado", "Pégalo en WhatsApp, un correo o una carpeta con Ctrl+V.");
+            return;
+        }
         CopyFile(_selected[0], annotated: true);
     }
 
     /// <summary>Une las capturas marcadas (en el orden en que se marcaron) y abre el resultado en el editor.</summary>
     internal BitmapSource? CombineSelected(bool vertical)
     {
-        if (_selected.Count < 2) return null;
+        if (_selected.Count < 2 || _selected.Any(VideoLibrary.IsVideo)) return null;
         try
         {
             var combined = ImageTools.Combine(_selected.Select(ImageTools.Load).ToList(), vertical);
@@ -269,11 +336,19 @@ public sealed class LibraryWindow : Window
     {
         if (_selected.Count == 0) return;
         int n = _selected.Count;
-        if (confirm && MessageBox.Show(this, n == 1 ? "¿Eliminar esta captura del historial?" : $"¿Eliminar {n} capturas del historial?",
+        int videos = _selected.Count(VideoLibrary.IsVideo);
+        string what = videos == 0 ? (n == 1 ? "esta captura del historial" : $"{n} capturas del historial")
+            : videos == n ? (n == 1 ? "este video" : $"{n} videos") : $"{n} elementos (incluye {videos} video{(videos == 1 ? "" : "s")})";
+        if (confirm && MessageBox.Show(this, $"¿Eliminar {what}?",
                 Brand.Name, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         foreach (var file in _selected.ToList())
         {
-            try { File.Delete(file); EditStore.Delete(file); } catch { /* en uso: se queda */ }
+            try
+            {
+                File.Delete(file);
+                if (!VideoLibrary.IsVideo(file)) EditStore.Delete(file);
+            }
+            catch { /* en uso: se queda */ }
         }
         _selected.Clear();
         _ = ReloadAsync();

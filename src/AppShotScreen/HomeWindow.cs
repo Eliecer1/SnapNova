@@ -17,7 +17,7 @@ namespace AppShotScreen;
 public sealed class HomeWindow : Window
 {
     public const string ModeRegion = "region", ModeFull = "full", ModeScroll = "scroll",
-        ModeText = "text", ModePin = "pin", ModeDelay = "delay", ModeOpen = "open", ModeGif = "gif", ModeLibrary = "library", ModeHotkeys = "hotkeys";
+        ModeText = "text", ModePin = "pin", ModeDelay = "delay", ModeOpen = "open", ModeGif = "gif", ModeVideo = "video", ModeLibrary = "library", ModeHotkeys = "hotkeys";
 
     /// <summary>El usuario eligió un modo de captura (uno de los Mode*).</summary>
     public event Action<string>? ModeRequested;
@@ -104,6 +104,7 @@ public sealed class HomeWindow : Window
         cards.Children.Add(Card("IcoRegion", "Región o ventana", Hk(Hotkeys.Region), ModeRegion, primary: true));
         cards.Children.Add(Card("IcoScroll", "Desplazamiento", Hk(Hotkeys.Scroll), ModeScroll));
         cards.Children.Add(Card("IcoScreen", "Pantalla completa", Hk(Hotkeys.Full), ModeFull));
+        cards.Children.Add(Card("IcoVideo", "Grabar video", Hk(Hotkeys.Video), ModeVideo));
         cards.Children.Add(Card("IcoGif", "Grabar GIF", Hk(Hotkeys.Gif), ModeGif));
         cards.Children.Add(Card("IcoOcr", "Copiar texto", Hk(Hotkeys.Text), ModeText));
         cards.Children.Add(Card("IcoPin", "Capturar y fijar", Hk(Hotkeys.Pin), ModePin));

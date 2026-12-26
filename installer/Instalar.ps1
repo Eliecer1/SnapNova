@@ -52,7 +52,7 @@ elseif (Test-Path $inicio) { Remove-Item $inicio -Force }
 $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$app"
 New-Item -Path $key -Force | Out-Null
 Set-ItemProperty $key DisplayName $app
-Set-ItemProperty $key DisplayVersion '1.0.0'
+Set-ItemProperty $key DisplayVersion '1.5.0'
 Set-ItemProperty $key Publisher $app
 Set-ItemProperty $key DisplayIcon "$exe,0"
 Set-ItemProperty $key InstallLocation $dest
@@ -63,6 +63,6 @@ Set-ItemProperty $key NoRepair 1 -Type DWord
 Start-Process $exe
 Write-Host ''
 Write-Host "  Listo. $app quedó instalado en $dest" -ForegroundColor Green
-Write-Host '  Busca el icono azul junto al reloj. Impr Pant / Ctrl+Shift+S = región, Ctrl+Shift+D = con desplazamiento.'
+Write-Host '  Busca el icono azul junto al reloj. Impr Pant / Ctrl+Shift+S = región, Ctrl+Shift+D = con desplazamiento, Ctrl+Alt+R = video.'
 Write-Host ''
 Read-Host '  Pulsa Enter para cerrar'

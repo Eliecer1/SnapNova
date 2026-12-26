@@ -40,6 +40,7 @@
         <Geometry x:Key="IcoFolder">M3,6 H10 L12,8 H21 V19 H3 Z</Geometry>
         <Geometry x:Key="IcoUndo">M9,7 L4,12 L9,17 M4,12 H15 A5,5 0 0 1 15,22 H12</Geometry>
         <Geometry x:Key="IcoRedo">M15,7 L20,12 L15,17 M20,12 H9 A5,5 0 0 0 9,22 H12</Geometry>
+        <Geometry x:Key="IcoVideo">M3,7 H15 V17 H3 Z M15,10.5 L21,7.5 V16.5 L15,13.5</Geometry>
         <Geometry x:Key="IcoGif">M3,6 H21 V18 H3 Z M10,9.5 V14.5 L14.5,12 Z</Geometry>
         <Geometry x:Key="IcoSelect">M6,3 V18 L10,14.5 L12.8,20.5 L15,19.5 L12.2,13.6 H17.5 Z</Geometry>
         <Geometry x:Key="IcoCallout">M4,5 H20 V15 H11 L7,19.5 V15 H4 Z</Geometry>
