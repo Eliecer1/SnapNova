@@ -134,6 +134,7 @@ public partial class App
             {
                 rec.Stop();
                 b.SetMessage("■  Guardando el video…");
+                frame?.Hide(); // el marco rojo ya no hace falta: así se ve que la grabación terminó
             }
             bar.StopRequested += RequestStop;
             bar.CancelRequested += () =>
@@ -171,7 +172,12 @@ public partial class App
             frame.Close(); frame = null;
             bar.Close(); bar = null;
             camera?.Close(); camera = null;
+            // Dejamos que la barra desaparezca de verdad antes de crear el reproductor, que en algunos
+            // equipos tarda un poco en arrancar y bloquearía el repintado.
+            await Task.Delay(80);
+            var open = System.Diagnostics.Stopwatch.StartNew();
             OpenVideo(path);
+            VideoLog.Write($"abrir el reproductor {open.ElapsedMilliseconds} ms");
             return path;
         }
         catch (Exception ex)

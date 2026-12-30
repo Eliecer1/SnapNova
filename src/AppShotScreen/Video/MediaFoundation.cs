@@ -159,7 +159,9 @@ internal sealed class Mp4Writer : IDisposable
         IntPtr outV = IntPtr.Zero, inV = IntPtr.Zero, outA = IntPtr.Zero, inA = IntPtr.Zero;
         try
         {
-            MF.SetUInt32(attrs, MF.READWRITE_ENABLE_HARDWARE_TRANSFORMS, 1);
+            // SNAPNOVA_SOFTWARE_ENCODER=1 fuerza el codificador por software (para probar equipos sin codificador en la tarjeta).
+            bool software = Environment.GetEnvironmentVariable("SNAPNOVA_SOFTWARE_ENCODER") == "1";
+            MF.SetUInt32(attrs, MF.READWRITE_ENABLE_HARDWARE_TRANSFORMS, software ? 0u : 1u);
             _writer = MF.CreateSinkWriter(path, attrs);
 
             // Pantallas: mucho detalle fino (texto). ~0,12 bits por píxel y fotograma, entre 3 y 40 Mbps.

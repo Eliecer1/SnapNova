@@ -101,6 +101,11 @@ Pruebas rápidas (sin las de desplazamiento): `SnapNova.exe --selftest salida --
 - Los videos se guardan en Videos\SnapNova (H.264 + AAC, hasta 4K a 30 fps) y aparecen en la **Biblioteca** junto a las capturas, con la etiqueta VIDEO. Doble clic los abre; clic derecho para copiar, ver en la carpeta o eliminar.
 - Usa el codificador de video de Windows (por hardware si la tarjeta lo tiene): no hace falta instalar nada más.
 
+## Novedades 1.5.1
+
+- Al pulsar **Detener** (o el atajo), la barra dice enseguida *Guardando el video…* y el marco rojo desaparece, así ya no parece que se quedó pegada mientras se cierra el archivo.
+- Cada grabación anota en %LOCALAPPDATA%\SnapNova\video.log cuánto tardó cada paso al detener, para revisar equipos donde guardar tarde más.
+
 ## Desarrollo
 
 ```bash

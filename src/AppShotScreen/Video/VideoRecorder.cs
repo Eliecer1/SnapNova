@@ -94,11 +94,13 @@ public sealed class VideoRecorder : IDisposable
     }
 
     private TimeSpan? _stoppedAt;
+    private readonly TaskCompletionSource _stopSignal = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public void Stop()
     {
         _stoppedAt ??= Elapsed; // el audio termina justo donde termina la imagen
         _stop = true;
+        _stopSignal.TrySetResult();
     }
 
     /// <summary>Graba hasta <see cref="Stop"/> y deja el MP4 cerrado en <paramref name="path"/>.</summary>
@@ -128,15 +130,20 @@ public sealed class VideoRecorder : IDisposable
         double lastTick = -1;
         while (!_stop)
         {
-            await Task.Delay(200);
+            await Task.WhenAny(Task.Delay(200), _stopSignal.Task);
             double s = Math.Floor(Elapsed.TotalSeconds);
             if (s != lastTick) { lastTick = s; Tick?.Invoke(Elapsed.TotalSeconds); }
             if (video.IsFaulted) break;
         }
         Stop();
+        var sw = Stopwatch.StartNew();
         await Task.WhenAll(video, audio, clicks).ConfigureAwait(false);
+        long loops = sw.ElapsedMilliseconds;
         _audio?.Dispose();
+        long audioOff = sw.ElapsedMilliseconds;
         await Task.Run(() => _writer.Finish()); // propaga errores del codificador
+        VideoLog.Write($"grabado {Elapsed.TotalSeconds:0.0} s, {FramesWritten} fotogramas, {_outW}x{_outH}, audio={(_audio != null)} mic={HasMicrophone}; " +
+                       $"al detener: hilos {loops} ms, cerrar audio {audioOff - loops} ms, cerrar MP4 {sw.ElapsedMilliseconds - audioOff} ms");
     }
 
     private void VideoLoop()

@@ -4,6 +4,27 @@ using AppShotScreen.Services;
 
 namespace AppShotScreen.Video;
 
+/// <summary>
+/// Registro breve de cada grabación (cuánto tardó cada paso al detener) en %LOCALAPPDATA%\SnapNova\video.log,
+/// para entender por qué en algún equipo tarda en guardar. Guarda solo las últimas 200 líneas.
+/// </summary>
+public static class VideoLog
+{
+    public static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SnapNova", "video.log");
+
+    public static void Write(string line)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+            var lines = File.Exists(FilePath) ? File.ReadAllLines(FilePath).TakeLast(199).ToList() : new List<string>();
+            lines.Add($"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {line}");
+            File.WriteAllLines(FilePath, lines);
+        }
+        catch { /* el registro es un extra */ }
+    }
+}
+
 /// <summary>Videos grabados con SnapNova: viven en Videos\SnapNova y aparecen en la Biblioteca junto a las capturas.</summary>
 public static class VideoLibrary
 {
