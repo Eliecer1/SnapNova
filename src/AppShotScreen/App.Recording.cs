@@ -30,9 +30,14 @@ public partial class App
             bool cancelled = false;
             var p = panel;
             recorder.Tick += s => p.SetMessage($"● Grabando  {TimeSpan.FromSeconds(s):m\\:ss}  (máx. {recorder.MaxSeconds / 60}:00)");
-            panel.StopRequested += recorder.Stop;
+            void RequestStop()
+            {
+                recorder.Stop();
+                p.SetMessage("Guardando el GIF…"); // enseguida, para que no parezca colgado
+            }
+            panel.StopRequested += RequestStop;
             panel.CancelRequested += () => { cancelled = true; recorder.Stop(); };
-            escId = _hotkeys!.RegisterTemporary(0, VK_ESCAPE, recorder.Stop);
+            escId = _hotkeys!.RegisterTemporary(0, VK_ESCAPE, RequestStop);
 
             frame.Show();
             panel.Show();

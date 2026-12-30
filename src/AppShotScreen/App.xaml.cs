@@ -101,6 +101,45 @@ public partial class App : Application
             return;
         }
 
+        int gtIdx = Array.IndexOf(e.Args, "--giftest");
+        if (gtIdx >= 0)
+        {
+            // Diagnóstico: --giftest x y w h segundos salida.gif  (anota cuánto tarda en detenerse y en guardar)
+            var a = e.Args.Skip(gtIdx + 1).ToArray();
+            var region = new PixelRect(int.Parse(a[0]), int.Parse(a[1]), int.Parse(a[2]), int.Parse(a[3]));
+            Dispatcher.InvokeAsync(async () =>
+            {
+                // Contenido que cambia todo el tiempo (como un video o al desplazar una página).
+                var label = new System.Windows.Controls.TextBlock { FontSize = 200, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                var grid = new System.Windows.Controls.Grid();
+                grid.Children.Add(label);
+                var win = new Window { Left = region.X, Top = region.Y, Width = region.Width, Height = region.Height, WindowStyle = WindowStyle.None, Topmost = true, Content = grid, ShowActivated = false };
+                win.Show();
+                int n = 0;
+                var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
+                timer.Tick += (_, _) => { n++; label.Text = n.ToString(); grid.Background = new LinearGradientBrush(Color.FromRgb((byte)(n * 7), 80, 160), Color.FromRgb(20, (byte)(n * 5), 90), n % 90); };
+                timer.Start();
+                var rec = new GifRecorder(region);
+                var run = rec.RunAsync();
+                await Task.Delay(TimeSpan.FromSeconds(double.Parse(a[4], System.Globalization.CultureInfo.InvariantCulture)));
+                var sw = Stopwatch.StartNew();
+                rec.Stop();
+                await run;
+                long stopMs = sw.ElapsedMilliseconds;
+                await rec.SaveAsync(a[5]);
+                File.WriteAllText(a[5] + ".txt", $"fotogramas={rec.FrameCount} detener={stopMs} ms guardar={sw.ElapsedMilliseconds - stopMs} ms");
+                Shutdown();
+            });
+            return;
+        }
+
+        int vcIdx = Array.IndexOf(e.Args, "--videoclicktest");
+        if (vcIdx >= 0 && vcIdx + 1 < e.Args.Length)
+        {
+            Dispatcher.InvokeAsync(async () => Shutdown(await SelfTestVideoClicks.RunAsync(e.Args[vcIdx + 1], e.Args.Contains("mic"), e.Args.Contains("pausa"))));
+            return;
+        }
+
         if (e.Args.Contains("--cameratest"))
         {
             // Diagnóstico: abre el círculo de la cámara 4 s y escribe el resultado en camara.txt (junto al exe).

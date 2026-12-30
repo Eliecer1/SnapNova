@@ -57,6 +57,7 @@ public partial class App
 
             frame = new RegionFrameWindow(region);
             bar = new VideoBarWindow(region, _settings.VideoSystemAudio, _settings.VideoMicrophone, _settings.VideoCamera, _settings.VideoCursorEffects, hotkey);
+            _activeVideoBar = bar;
             frame.Show();
             bar.Show();
 
@@ -128,7 +129,13 @@ public partial class App
             bool discard = false;
             var rec = recorder;
             var b = bar;
-            bar.StopRequested += rec.Stop;
+            // Al detener, la barra lo dice enseguida: cerrar el MP4 tarda un momento y no debe parecer colgada.
+            void RequestStop()
+            {
+                rec.Stop();
+                b.SetMessage("■  Guardando el video…");
+            }
+            bar.StopRequested += RequestStop;
             bar.CancelRequested += () =>
             {
                 // Pausamos mientras se pregunta, para que el diálogo no quede en el video.
@@ -148,7 +155,7 @@ public partial class App
                 b.SetTime(rec.Elapsed, rec.IsPaused);
             };
             recorder.Tick += _ => Dispatcher.BeginInvoke(() => b.SetTime(rec.Elapsed, rec.IsPaused));
-            _videoHotkeyAction = () => { rec.Stop(); };
+            _videoHotkeyAction = RequestStop;
 
             var run = recorder.RunAsync(path);
             recorder.SystemAudioMuted = !bar.SystemAudio.IsOn;
@@ -190,6 +197,14 @@ public partial class App
     /// Para las pruebas: recorre el flujo completo sobre una zona (barra, atajo para empezar, cuenta
     /// regresiva, grabar, atajo para detener) y dice si se abrió la ventana del video.
     /// </summary>
+    internal async Task<string?> RecordRegionForTestAsync(PixelRect region, Settings settings)
+    {
+        _settings = settings;
+        var path = await RecordRegionAsync(region);
+        _videoWindow?.Close();
+        return path;
+    }
+
     internal static async Task<(string? Path, bool WindowOpened, bool BarShown)> VideoFlowTestAsync(PixelRect region, string videoFolder)
     {
         var app = (App)Current;
@@ -221,6 +236,7 @@ public partial class App
     }
 
     private VideoWindow? _videoWindow;
+    internal VideoBarWindow? _activeVideoBar; // para las pruebas
 
     /// <summary>Abre el video en la ventana de revisión y recorte (una sola, como el editor).</summary>
     private void OpenVideo(string path)

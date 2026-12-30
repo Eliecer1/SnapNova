@@ -156,6 +156,10 @@ public sealed class VideoBarWindow : Window
         Closed += (_, _) => _blink.Stop();
     }
 
+    internal Button RecordButton => _record;
+    internal Button StopButton => _stop;
+    internal Button PauseButton => _pause;
+
     public void SetCountdown() => _record.IsEnabled = false;
 
     public void SetRecording()
@@ -179,6 +183,7 @@ public sealed class VideoBarWindow : Window
 
     public void SetMessage(string text)
     {
+        _recording = false; // que el contador de tiempo no tape el mensaje
         _status.Text = text;
         _blink.Stop();
         _dot.Opacity = 1;
